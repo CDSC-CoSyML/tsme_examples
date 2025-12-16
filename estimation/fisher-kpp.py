@@ -12,19 +12,19 @@ domain = data["domain"]
 
 mod = Model(sol, time, phys_domain=domain, delay=1)
 mod.init_library(3, 4)
-# mod.drop_library_terms([8, 14])
-mod.add_library_terms(["u[0] * u_d[0]"])
+
+custom_terms = ["u_d[0]", "u[0]*u_d[0]", "u[0]*u[0]*u_d[0]"] + [f"self.diff.d_dx(u_d[0], {i})" for i in range(1, 5)]
+
+mod.add_library_terms(custom_terms)
 mod.print_library()
 
 mod.init_simulator()
 
-# mod.optimize_sigma(backend="hyperopt", with_delay=False, max_evals=2000)
-# "delay": {"type": "randint", "bounds": [0, 5]}
 space = {"type": "uniform", "bounds": [0.001, 1.0], "delay": {"type": "uniform", "bounds": [0.001, 2.0]}}
-# mod.optimize_sigma(backend="hyperopt", with_delay=True, max_evals=10, space=space, par_guess=3)
 mod.optimize_sigma(backend="hyperopt", with_delay=True, max_evals=10, space=space)
 
 mod.print_library_to_file("tsme_examples/data/estimates/FisherKPP.txt", append_delay=True)
+mod.print_library_to_file("tsme_examples/data/estimates/FisherKPP_latex.txt", append_delay=True, latex=True)
 
 sol_est = mod.simulator.simulate_delay_model(time)
 animate(sol_est, time=time, savepath="tsme_examples/diagrams/FisherKPP_estimated.mp4")
